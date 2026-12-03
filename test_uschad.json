@@ -1,0 +1,18 @@
+{
+    "datasets": ["uschad"],
+    "seeds": [42],
+    "folds": 3,
+
+    "pretrain_epochs": 3,
+    "supervised_epochs": 3,
+
+    "label_fractions": [0.10, 0.20],
+
+    "mask_ratios": [0.25, 0.60],
+    "span_lengths": [16, 32],
+
+    "splits": [
+        "random_window",
+        "subject"
+    ]
+}

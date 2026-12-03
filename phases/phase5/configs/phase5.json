@@ -1,0 +1,25 @@
+{
+  "datasets": [
+    "motionsense",
+    "pamap2",
+    "uschad",
+    "wisdm"
+  ],
+  "methods": [
+    "simclr",
+    "ts_tcc",
+    "masked_reconstruction",
+    "span_masked_ssl",
+    "contrastive_ssl",
+    "predictive_ssl",
+    "random_encoder_knn",
+    "supervised_cnn_fewshot",
+    "handcrafted_rf",
+    "supervised_cnn_100pct"
+  ],
+  "main_table_span_masked_config": {
+    "mask_ratio": 0.25,
+    "span_length": 16
+  },
+  "note": "Main table uses Phase 3 improved span_masked_ssl at the canonical Phase 2 config (ratio 0.25, span 16)."
+}

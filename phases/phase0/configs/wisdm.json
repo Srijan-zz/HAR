@@ -1,0 +1,24 @@
+{
+  "dataset": "wisdm",
+  "data_root": "../../data/wisdm",
+  "sampling_rate_hz": 20,
+  "raw_file_patterns": [
+    "WISDM_ar_v1.1_raw.txt",
+    "*v1.1*raw*.txt"
+  ],
+  "expected_subject_count": 36,
+  "window_seconds": 2.56,
+  "overlap": 0.5,
+  "seed": 42,
+  "test_subject_fraction": 0.2,
+  "few_shot_fraction": 0.1,
+  "epochs": 30,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "mask_ratio": 0.25,
+  "hidden_dim": 128,
+  "embed_dim": 64,
+  "knn_k": 5,
+  "knn_metric": "cosine",
+  "output_dir": "../../outputs/phase0"
+}

@@ -1,0 +1,2 @@
+# Uses the same dependencies as Phase 2.
+-r ../phase2/requirements_phase2.txt

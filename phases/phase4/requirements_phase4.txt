@@ -1,0 +1,2 @@
+# Install Phase 2's requirements from the project root:
+# pip install -r phases/phase2/requirements_phase2.txt

@@ -1,0 +1,30 @@
+{
+  "dataset": "pamap2",
+  "data_root": "../../data/pamap2",
+  "sampling_rate_hz": 100,
+  "subject_regex": "subject(\\d+)",
+  "window_seconds": 2.56,
+  "overlap": 0.5,
+  "epochs": 30,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "mask_ratio": 0.25,
+  "hidden_dim": 128,
+  "embed_dim": 64,
+  "knn_k": 5,
+  "output_dir": "../../outputs/phase1",
+  "linear_probe_max_iter": 1000,
+  "n_folds": 5,
+  "n_shots": [
+    1,
+    5,
+    10,
+    50
+  ],
+  "n_draws": 5,
+  "seeds": [
+    42,
+    123,
+    2026
+  ]
+}

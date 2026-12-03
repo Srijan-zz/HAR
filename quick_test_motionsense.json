@@ -1,0 +1,43 @@
+
+{
+  "dataset": "motionsense",
+  "cache_glob": "motionsense_r*_w256_o50.npz",
+
+  "epochs": 1,
+  "batch_size": 256,
+  "learning_rate": 0.001,
+  "weight_decay": 0.00001,
+
+  "hidden_dim": 128,
+  "embed_dim": 64,
+  "temperature": 0.2,
+
+  "mask_ratio": 0.25,
+  "few_shot_fraction": 0.1,
+
+  "probe_max_iter": 300,
+  "probe_C": 1.0,
+
+  "supervised_epochs": 1,
+  "supervised_batch_size": 256,
+  "supervised_learning_rate": 0.001,
+  "supervised_weight_decay": 0.0001,
+
+  "knn_k": 5,
+
+  "rf_estimators": 10,
+  "rf_max_features": "sqrt",
+  "rf_min_samples_leaf": 1,
+  "rf_n_jobs": -1,
+
+  "span_mask_ratio": 0.25,
+  "span_length": 16,
+
+  "phase3_mask_ratios": [0.25],
+  "phase3_span_lengths": [16],
+
+  "seeds": [42],
+  "folds": 2,
+
+  "label_fractions": [0.1]
+}
