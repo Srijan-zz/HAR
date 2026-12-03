@@ -15,9 +15,173 @@ ROOT = Path(__file__).resolve().parents[2]
 PHASE2_DIR = ROOT / "phases" / "phase2"
 PHASE3_DIR = ROOT / "phases" / "phase3"
 PHASE4_DIR = ROOT / "phases" / "phase4"
+PHASE0_DIR = ROOT / "phases" / "phase0"
+CACHE_DIR = ROOT / "outputs" / "_cache"
 DATASETS = ["motionsense", "pamap2", "uschad", "wisdm"]
 DEFAULT_SEEDS = [42, 123, 456]
 DEFAULT_FOLDS = 5
+
+
+def load_phase0_module():
+    """Load the existing Phase 0 preprocessing implementation."""
+    phase0_path = PHASE0_DIR / "har_pipeline_phase0.py"
+
+    if not phase0_path.exists():
+        raise FileNotFoundError(
+            f"Phase 0 pipeline not found: {phase0_path}"
+        )
+
+    spec = importlib.util.spec_from_file_location(
+        "phase0_cache_builder",
+        phase0_path
+    )
+
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Cannot load Phase 0 from {phase0_path}")
+
+    phase0 = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = phase0
+    spec.loader.exec_module(phase0)
+
+    return phase0
+
+
+def validate_cache(cache_file, expected_window_size):
+    """Check that an existing cache has the required arrays and shape."""
+    with np.load(cache_file, allow_pickle=False) as pack:
+        required = {"X", "y", "subjects"}
+
+        if not required.issubset(pack.files):
+            raise ValueError(
+                f"Invalid cache {cache_file}: "
+                f"missing {required - set(pack.files)}"
+            )
+
+        X = pack["X"]
+        y = pack["y"]
+        subjects = pack["subjects"]
+
+        if X.ndim != 3:
+            raise ValueError(
+                f"Invalid cache {cache_file}: expected 3D X, got {X.shape}"
+            )
+
+        if X.shape[1] != expected_window_size:
+            raise ValueError(
+                f"Invalid cache {cache_file}: expected "
+                f"{expected_window_size} samples per window, "
+                f"got {X.shape[1]}"
+            )
+
+        if len(X) != len(y) or len(X) != len(subjects):
+            raise ValueError(
+                f"Invalid cache {cache_file}: "
+                "X, y and subjects have inconsistent lengths."
+            )
+
+
+def ensure_preprocessing_caches(datasets):
+    """Create missing dataset caches using the original Phase 0 configs."""
+    phase0 = load_phase0_module()
+
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+    print("\n========== PREPROCESSING CACHE CHECK ==========")
+
+    for dataset in datasets:
+        config_path = PHASE0_DIR / "configs" / f"{dataset}.json"
+
+        if not config_path.exists():
+            raise FileNotFoundError(
+                f"Original Phase 0 config not found: {config_path}"
+            )
+
+        cfg = json.loads(config_path.read_text(encoding="utf-8"))
+
+        if cfg["dataset"].lower() != dataset:
+            raise ValueError(
+                f"Dataset mismatch in {config_path}: "
+                f"expected {dataset}, got {cfg['dataset']}"
+            )
+
+        if dataset not in phase0.LOADERS:
+            raise KeyError(
+                f"No Phase 0 loader registered for {dataset}"
+            )
+
+        rate = float(cfg["sampling_rate_hz"])
+        seconds = float(cfg.get("window_seconds", 2.56))
+        overlap = float(cfg.get("overlap", 0.5))
+
+        window_size = int(round(rate * seconds))
+        overlap_percent = int(round(overlap * 100))
+        rate_tag = f"{rate:g}"
+
+        cache_file = CACHE_DIR / (
+            f"{dataset}_r{rate_tag}_w{window_size}_o{overlap_percent}.npz"
+        )
+
+        existing = sorted(
+            CACHE_DIR.glob(f"{dataset}_r*_w*_o*.npz")
+        )
+
+        unexpected = [
+            path for path in existing if path != cache_file
+        ]
+
+        if unexpected:
+            raise RuntimeError(
+                f"Unexpected or outdated cache files for {dataset}: "
+                f"{[p.name for p in unexpected]}. "
+                f"Expected only {cache_file.name}. "
+                "Resolve these old cache files before running Phase 5."
+            )
+
+        if cache_file.exists():
+            validate_cache(cache_file, window_size)
+            print(f"[CACHE REUSED] {dataset}: {cache_file.name}")
+            continue
+
+        print(f"\n[CACHE BUILD] {dataset.upper()}")
+        print(f"Config: {config_path.name}")
+        print(
+            f"Sampling rate={rate:g} Hz | "
+            f"Window={seconds:g} seconds | "
+            f"Overlap={overlap * 100:g}% | "
+            f"Samples per window={window_size}"
+        )
+
+        records = phase0.LOADERS[dataset](cfg)
+
+        X, y, subjects = phase0.make_windows(
+            records,
+            rate,
+            seconds,
+            overlap
+        )
+
+        if X.shape[1] != window_size:
+            raise ValueError(
+                f"Unexpected window size for {dataset}: "
+                f"expected {window_size}, got {X.shape[1]}"
+            )
+
+        np.savez_compressed(
+            cache_file,
+            X=X,
+            y=y,
+            subjects=subjects
+        )
+
+        validate_cache(cache_file, window_size)
+
+        print(
+            f"[CACHE SAVED] {cache_file.name} | "
+            f"Windows={len(X):,} | Shape={X.shape}"
+        )
+
+    print("\n========== CACHE CHECK COMPLETE ==========")
+
 
 # Phase 2's old span_masked_ssl is deliberately excluded. The final method
 # with this name is the improved Phase 3 implementation.
@@ -632,6 +796,9 @@ def main():
         return
 
     report_dir.mkdir(parents=True, exist_ok=True)
+
+    # Build or reuse preprocessing caches before running any experiments.
+    ensure_preprocessing_caches(datasets)
 
     # 1) Phase 2: run its nine non-obsolete methods using Phase 2's own config.
     for dataset in datasets:
