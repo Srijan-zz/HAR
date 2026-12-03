@@ -22,8 +22,21 @@ def seed_all(seed):
     torch.backends.cudnn.deterministic=True; torch.backends.cudnn.benchmark=False
 
 def cache_path(dataset):
-    matches=sorted(CACHE_DIR.glob(f"{dataset}_r*_w256_o50.npz"))
-    if not matches: raise FileNotFoundError(f"No cache for {dataset} in {CACHE_DIR}. Rebuild caches from data before running.")
+    matches = sorted(CACHE_DIR.glob(f"{dataset}_r*_w*_o*.npz"))
+
+    if not matches:
+        raise FileNotFoundError(
+            f"No preprocessing cache found for {dataset} "
+            f"in {CACHE_DIR}. Run Phase 5 to generate it."
+        )
+
+    if len(matches) > 1:
+        raise RuntimeError(
+            f"Multiple preprocessing caches found for {dataset}: "
+            f"{[p.name for p in matches]}. "
+            "Keep only the cache matching the original Phase 0 configuration."
+        )
+
     return matches[0]
 
 def subject_folds(subjects, folds, seed):
